@@ -17,16 +17,23 @@ import { DbService } from './db.service';
 @Controller('notes')
 @UseGuards(AuthGuard)
 export class NotesController {
-  constructor(private db: DbService) {}
+  constructor(private db: DbService) { }
 
   // Notițele mele, cu căutare după titlu
+
+  
   @Get()
   async list(@Req() req, @Query('search') search = '') {
+    if (search.length > 60) {
+      throw new BadRequestException('Căutarea nu poate depăși 60 de caractere');
+    }
+
     try {
       const result = await this.db.query(
         `SELECT id, title, content, is_public, created_at FROM notes
-         WHERE user_id = ${req.user.sub} AND title ILIKE '%${search}%'
+         WHERE user_id = $1 AND content ILIKE $2
          ORDER BY id DESC`,
+        [req.user.sub, `%${search}%`],
       );
       return result.rows;
     } catch (err) {
