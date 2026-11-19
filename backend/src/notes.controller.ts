@@ -6,6 +6,7 @@ import {
   Get,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Post,
   Query,
   Req,
@@ -21,7 +22,7 @@ export class NotesController {
 
   // Notițele mele, cu căutare după titlu
 
-  
+
   @Get()
   async list(@Req() req, @Query('search') search = '') {
     if (search.length > 60) {
@@ -53,10 +54,10 @@ export class NotesController {
   }
 
   @Get(':id')
-  async get(@Param('id') id: string) {
+  async get(@Param('id', ParseIntPipe) id: number, @Req() req) {
     const result = await this.db.query(
-      'SELECT id, title, content, is_public, created_at FROM notes WHERE id = $1',
-      [id],
+      'SELECT id, title, content, is_public, created_at FROM notes WHERE id = $1 AND user_id = $2',
+      [id, req.user.sub],
     );
     if (result.rows.length === 0) {
       throw new NotFoundException('Notița nu există');
@@ -69,6 +70,9 @@ export class NotesController {
     if (!body.title || !body.content) {
       throw new BadRequestException('Completează titlul și conținutul');
     }
+    if (body.title.length > 100) {
+      throw new BadRequestException('Titlul nu poate depăși 100 de caractere');
+    }
     const result = await this.db.query(
       `INSERT INTO notes (user_id, title, content, is_public) VALUES ($1, $2, $3, $4)
        RETURNING id, title, content, is_public, created_at`,
@@ -78,8 +82,16 @@ export class NotesController {
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string) {
-    await this.db.query('DELETE FROM notes WHERE id = $1', [id]);
+  async remove(@Param('id', ParseIntPipe) id: number, @Req() req) {
+    const result = await this.db.query(
+      'DELETE FROM notes WHERE id = $1 AND user_id = $2',
+      [id, req.user.sub],
+    );
+
+    if (result.rowCount === 0) {
+      throw new NotFoundException('Notița nu există');
+    }
+
     return { deleted: true };
   }
 }
