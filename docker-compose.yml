@@ -1,12 +1,13 @@
 
 services:
   db:
+    restart: unless-stopped
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
-    volumes:
+    volumes:F
       - db-data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
 
@@ -24,7 +25,7 @@ services:
     depends_on:
       - api
     ports:
-      - "8085:80"
+      - "127.0.0.1:8085:80"
 
 volumes:
   db-data:
