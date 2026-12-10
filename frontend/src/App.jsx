@@ -21,7 +21,7 @@ export default function App() {
   return (
     <main>
       <header>
-        <h1>📝 Notițe</h1>
+        <h1>📝 Notițe mele</h1>
         {user && (
           <div>
             Salut, <strong>{user}</strong> <button onClick={logout}>Ieșire</button>
